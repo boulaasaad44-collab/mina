@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merry Christmas 🎄</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1238}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+#snd{position:fixed;left:50%;bottom:calc(40px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+background:#ffffff1f;color:#fff;border:1px solid #ffffff55;border-radius:30px;padding:9px 18px;font:15px sans-serif;white-space:nowrap}
+</style>
+</head>
+<body>
+<!-- ====== مكان الأغنية: غيّر music.mp3 لاسم ملفك ====== -->
+<audio id="music" src="https://h.top4top.io/m_4012alups0.mp3" loop preload="auto" autoplay playsinline></audio>
+<!-- ===================================================== -->
+<canvas id="c"></canvas>
+<button id="snd">🔊 دوس ف اي مكان ده</button>
+<div style="position:fixed;left:10px;bottom:calc(6px + env(safe-area-inset-bottom,0px));color:#fff;opacity:.55;font:12px sans-serif;pointer-events:none">© Poula Asaad</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=540,H=960;
+let s,ox,oy,dpr;
+function size(){
+  dpr=Math.min(devicePixelRatio||1,2);
+  c.width=innerWidth*dpr;c.height=innerHeight*dpr;
+  s=Math.min(c.width/W,c.height/H);ox=(c.width-W*s)/2;oy=(c.height-H*s)/2;
+}
+addEventListener('resize',size);size();
+
+function glow(rgb,r){
+  const g=document.createElement('canvas');g.width=g.height=r*6;
+  const q=g.getContext('2d'),m=r*3,d=q.createRadialGradient(m,m,0,m,m,m);
+  d.addColorStop(0,'#fff');d.addColorStop(.18,`rgba(${rgb},1)`);
+  d.addColorStop(.45,`rgba(${rgb},.3)`);d.addColorStop(1,`rgba(${rgb},0)`);
+  q.fillStyle=d;q.fillRect(0,0,r*6,r*6);return g;
+}
+const greens=['30,190,90','60,220,120','150,235,170','20,150,80'].map(k=>glow(k,4));
+const lights=['255,60,60','255,200,60','80,160,255','255,120,220'].map(k=>glow(k,5));
+const gold=glow('255,205,90',4),white=glow('235,240,255',2),big=glow('255,190,60',28);
+const pick=a=>a[Math.random()*a.length|0],R=Math.random;
+
+// ====== اسم صاحبك: غيّره هنا، أو من اللينك ?name=AHMED ======
+const NAME=(new URLSearchParams(location.search).get('name')||'MINA').trim().slice(0,14);
+
+function drawName(t){
+  const T=t-BUILD-1.2; if(T<0||!NAME)return;
+  x.save();x.globalCompositeOperation='source-over';
+  x.textAlign='center';x.textBaseline='middle';
+  const ch=[...NAME.replace(/\s+/g,' ')];
+  const step=Math.min(70,400/ch.length),y0=510-step*(ch.length-1)/2; // الحروف فوق بعض
+  x.font=`bold ${step*.92}px Georgia,serif`;
+  x.lineWidth=7;x.strokeStyle='#08231acc';x.fillStyle='#fff3c4';x.shadowColor='#ffb52e';
+  ch.forEach((l,i)=>{
+    const p=Math.max(0,Math.min((T-i*.55)/.8,1)),e=1-Math.pow(1-p,3),y=y0+i*step+(1-e)*25;
+    x.globalAlpha=e;
+    x.shadowBlur=0;x.strokeText(l,270,y);
+    x.shadowBlur=22*s;x.fillText(l,270,y);
+  });
+  x.restore();
+}
+
+const TOP=210,BOT=750,HT=BOT-TOP,TURNS=7,BUILD=9;
+const leaves=[];
+for(let i=0;i<2600;i++){
+  const h=1-Math.sqrt(R()); // h: 0 bottom, 1 top
+  const tier=1-((h*9)%1)*.22;
+  leaves.push({h,r:(1-h)*185*tier*Math.sqrt(.15+.85*R())+3,a:R()*6.283,
+    img:R()<.05?pick(lights):pick(greens),k:.35+R()*.55,p:R()*6.283});
+}
+const snow=Array.from({length:130},()=>({x:R()*W,y:R()*H,v:15+R()*35,k:.4+R()*.8,p:R()*6}));
+
+function put(img,px,py,k,al){
+  x.globalAlpha=al;const w=img.width*k;x.drawImage(img,px-w/2,py-w/2,w,w);
+}
+let start=null;
+function frame(now){
+  if(start===null)start=now;
+  const t=(now-start)/1000,grow=Math.min(t/BUILD,1),spin=t*.7;
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;
+  const bg=x.createLinearGradient(0,0,0,c.height);
+  bg.addColorStop(0,'#0a0e2e');bg.addColorStop(1,'#1c2766');
+  x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);
+  x.setTransform(s,0,0,s,ox,oy);x.globalCompositeOperation='lighter';
+  for(const f of snow) put(white,(f.x+Math.sin(t+f.p)*14+W)%W,(f.y+t*f.v)%H,f.k,.85);
+
+  // trunk
+  for(let i=0;i<50;i++) put(gold,270+Math.sin(i*7)*16,BOT+8+(i%10)*4,.8,.6);
+
+  for(const l of leaves){
+    if(l.h>grow)continue;
+    const a=l.a+spin,z=Math.sin(a);
+    put(l.img,270+Math.cos(a)*l.r,BOT-l.h*HT+z*l.r*.18,
+      l.k*(1+z*.2),(.55+.3*z)*(.8+.2*Math.sin(t*4+l.p)));
+  }
+  // spiral ribbon
+  const N=900;
+  for(let i=0;i<N*grow;i++){
+    const h=i/N,a=h*TURNS*6.283+spin*2,r=(1-h)*205+8,z=Math.sin(a);
+    put(gold,270+Math.cos(a)*r,BOT-h*HT+z*r*.2,.75+z*.3,.65+z*.35);
+  }
+  if(grow<1){ // spark leading the ribbon
+    const a=grow*TURNS*6.283+spin*2,r=(1-grow)*205+8;
+    put(big,270+Math.cos(a)*r,BOT-grow*HT+Math.sin(a)*r*.2,.45,1);
+  }else{
+    const p=Math.min((t-BUILD)/1.2,1),pulse=1+.08*Math.sin(t*3);
+    put(big,270,TOP-18,.95*p*pulse,p);
+    x.globalCompositeOperation='source-over';x.globalAlpha=p;
+    x.fillStyle='#ffdf6b';x.beginPath();
+    for(let i=0;i<10;i++){
+      const r=(i%2?13:32)*p*pulse,a=i*Math.PI/5-Math.PI/2;
+      x.lineTo(270+Math.cos(a)*r,TOP-18+Math.sin(a)*r);
+    }
+    x.fill();
+    x.textAlign='center';x.shadowColor='#ffbe3c';x.shadowBlur=18*s;
+    x.fillStyle='#fff3c4';x.font='bold 46px Georgia,serif';
+    x.fillText('MERRY CHRISTMAS',270,850,500);x.shadowBlur=0;
+    drawName(t);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+const music=document.getElementById('music');
+function play(){
+  if(music.paused) music.play().then(()=>document.getElementById('snd').style.display='none').catch(()=>{});
+}
+['pointerup','touchend','click','keydown'].forEach(e=>addEventListener(e,play));
+play(); // محاولة تشغيل تلقائي
+music.addEventListener('playing',()=>document.getElementById('snd').style.display='none');
+</script>
+</body>
+</html>
